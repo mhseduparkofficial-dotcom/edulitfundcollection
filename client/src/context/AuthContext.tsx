@@ -6,7 +6,7 @@ import React, {
   useState,
 } from 'react';
 import { api } from '../api/client';
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseConfigError } from '../lib/supabase';
 import type { AdminUser } from '../types';
 
 interface AuthContextValue {
@@ -27,6 +27,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AdminUser | null>(null);
 
   const refreshAuth = useCallback(async () => {
+    if (supabaseConfigError) {
+      setLoading(false);
+      return;
+    }
     try {
       const status = await api.authStatus();
       setNeedsSetup(status.needsSetup);
@@ -40,6 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshAuth();
+    if (supabaseConfigError) return;
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {

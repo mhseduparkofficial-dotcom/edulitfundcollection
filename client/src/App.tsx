@@ -7,6 +7,7 @@ import { PaymentModal } from './components/PaymentModal';
 import { type NavTab, Sidebar } from './components/Sidebar';
 import { StudentModal } from './components/StudentModal';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { supabaseConfigError } from './lib/supabase';
 import { BatchesTeamsPage } from './pages/BatchesTeamsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ExpensesPage } from './pages/ExpensesPage';
@@ -58,6 +59,24 @@ function PortalShell() {
 
   function triggerRefresh() {
     setRefreshKey((k) => k + 1);
+  }
+
+  if (supabaseConfigError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-lg rounded-2xl border border-rose-200 bg-white p-8 shadow-sm">
+          <h1 className="text-lg font-bold text-slate-900">
+            Supabase Configuration Missing
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">{supabaseConfigError}</p>
+          <p className="mt-3 text-xs text-slate-500">
+            Add <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">VITE_SUPABASE_URL</code> and{' '}
+            <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">VITE_SUPABASE_PUBLISHABLE_KEY</code> in
+            your deployment environment variables and redeploy.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   if (loading) {

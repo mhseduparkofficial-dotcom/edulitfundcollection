@@ -1661,6 +1661,12 @@ export const api = {
     return { ok: true };
   },
 
+  async resetKeepStudents(): Promise<{ ok: boolean }> {
+    const { error } = await supabase.rpc('reset_collections_keep_students');
+    throwIfError(error);
+    return { ok: true };
+  },
+
   async ensureDefaultBatchesTeams(): Promise<{ ok: boolean }> {
     const { error } = await supabase.rpc('ensure_default_batches_teams');
     throwIfError(error);

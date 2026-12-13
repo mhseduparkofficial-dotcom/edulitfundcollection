@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Database, KeyRound, Save, Trash2 } from 'lucide-react';
+import { Database, KeyRound, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import type { FestSettings } from '../types';
@@ -85,6 +85,25 @@ export function SettingsPage({ settings, onRefresh }: SettingsPageProps) {
       onRefresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to clear data');
+    }
+  }
+
+  async function handleResetKeepStudents() {
+    if (
+      !window.confirm(
+        'Reset collections and expenses? This permanently deletes all payment transactions and expenses while keeping all student profiles, batches, teams, and your Admin login intact.'
+      )
+    ) {
+      return;
+    }
+    setMsg('');
+    setError('');
+    try {
+      await api.resetKeepStudents();
+      setMsg('All payments and expenses cleared. Student data kept intact.');
+      onRefresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reset records');
     }
   }
 
@@ -223,6 +242,14 @@ export function SettingsPage({ settings, onRefresh }: SettingsPageProps) {
           >
             <Database className="h-3.5 w-3.5" />
             Load Sample Fest Data
+          </button>
+          <button
+            type="button"
+            onClick={handleResetKeepStudents}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset (Keep Students)
           </button>
           <button
             type="button"
