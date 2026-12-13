@@ -2,9 +2,11 @@ export type PaymentMode = 'CASH' | 'UPI';
 export type StudentStatus = 'PAID' | 'PARTIAL' | 'UNPAID';
 
 export interface AdminUser {
-  id: number;
+  id: string;
+  email: string;
   username: string;
   displayName: string;
+  role: 'admin' | 'pending';
 }
 
 export interface FestSettings {

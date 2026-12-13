@@ -160,7 +160,7 @@ export function SettingsPage({ settings, onRefresh }: SettingsPageProps) {
           <div className="flex items-center gap-2">
             <KeyRound className="h-4 w-4 text-blue-600" />
             <h2 className="text-base font-bold text-slate-900">
-              Admin Account (@{user?.username})
+              Admin Account ({user?.email})
             </h2>
           </div>
           <div>

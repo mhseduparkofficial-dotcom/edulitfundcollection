@@ -2,21 +2,11 @@
   "name": "edulit-fund-portal",
   "version": "1.0.0",
   "private": true,
-  "description": "Edulit Fest Fund Collection & Expense Tracker Admin Portal",
+  "description": "Edulit Fest Fund Collection & Expense Tracker Admin Portal (Supabase + React)",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n API,WEB -c blue,magenta \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:server": "node --watch server/index.js",
-    "dev:client": "npm --prefix client run dev",
+    "dev": "npm --prefix client run dev",
     "build": "npm --prefix client run build",
-    "start": "node server/index.js",
-    "test": "node --test server/tests/*.test.js"
-  },
-  "dependencies": {
-    "express": "^5.1.0",
-    "xlsx": "^0.18.5"
-  },
-  "devDependencies": {
-    "concurrently": "^9.1.2"
+    "preview": "npm --prefix client run preview"
   }
 }

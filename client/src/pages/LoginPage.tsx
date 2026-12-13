@@ -1,38 +1,54 @@
-import React, { useState } from 'react';
-import { Lock, ShieldCheck, UserPlus } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Lock, Mail, ShieldCheck, UserPlus } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
 export function LoginPage() {
   const { needsSetup, setUser, setNeedsSetup } = useAuth();
-  const [username, setUsername] = useState(needsSetup ? 'admin' : '');
+  const [isSetupMode, setIsSetupMode] = useState(needsSetup);
+  const [email, setEmail] = useState('');
   const [displayName, setDisplayName] = useState('Edulit Admin');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    setIsSetupMode(needsSetup);
+  }, [needsSetup]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    setNotice('');
 
-    if (needsSetup && password !== confirmPassword) {
+    if (isSetupMode && password !== confirmPassword) {
       setError('Passwords do not match');
       return;
     }
 
     setSubmitting(true);
     try {
-      if (needsSetup) {
+      if (isSetupMode) {
         const res = await api.setupAdmin({
-          username: username.trim(),
-          displayName: displayName.trim() || username.trim(),
+          email: email.trim(),
+          displayName: displayName.trim() || email.trim().split('@')[0],
           password,
         });
-        setUser(res.user);
         setNeedsSetup(false);
+        if (res.needsEmailConfirmation) {
+          setNotice(
+            'Admin account created! Check your inbox to confirm your email, then sign in below.'
+          );
+          setIsSetupMode(false);
+          setPassword('');
+          setConfirmPassword('');
+        } else if (res.user) {
+          setUser(res.user);
+        }
       } else {
-        const res = await api.login({ username: username.trim(), password });
+        const res = await api.login({ email: email.trim(), password });
         setUser(res.user);
       }
     } catch (err) {
@@ -47,7 +63,7 @@ export function LoginPage() {
       <div className="animate-modal-pop w-full max-w-md rounded-2xl border border-slate-200/80 bg-white p-8 shadow-2xl">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/25">
-            {needsSetup ? (
+            {isSetupMode ? (
               <UserPlus className="h-5 w-5" />
             ) : (
               <ShieldCheck className="h-5 w-5" />
@@ -55,17 +71,22 @@ export function LoginPage() {
           </div>
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
-              {needsSetup ? 'Create Edulit Admin' : 'Edulit Admin Portal'}
+              {isSetupMode ? 'Create Edulit Admin' : 'Edulit Admin Portal'}
             </h1>
             <p className="text-xs text-slate-500">
-              {needsSetup
-                ? 'First-time setup for your fest fund & expense desk'
-                : 'Sign in to manage fest collections, expenses & reports'}
+              {isSetupMode
+                ? 'First-time Supabase admin setup for your fest fund & expense desk'
+                : 'Sign in with your Supabase admin account to manage collections & expenses'}
             </p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {notice && (
+            <div className="rounded-lg bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200">
+              {notice}
+            </div>
+          )}
           {error && (
             <div className="rounded-lg bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-700 ring-1 ring-rose-200">
               {error}
@@ -74,20 +95,23 @@ export function LoginPage() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Username
+              Admin Email
             </label>
-            <input
-              type="text"
-              required
-              autoFocus
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="admin"
-              className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-            />
+            <div className="relative">
+              <Mail className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+              <input
+                type="email"
+                required
+                autoFocus
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@example.com"
+                className="w-full rounded-lg border border-slate-300 py-2.5 pl-9 pr-3.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              />
+            </div>
           </div>
 
-          {needsSetup && (
+          {isSetupMode && (
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Display Name
@@ -112,15 +136,20 @@ export function LoginPage() {
               <input
                 type="password"
                 required
+                minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder={needsSetup ? 'Choose a password (min 4 chars)' : 'Enter password'}
+                placeholder={
+                  isSetupMode
+                    ? 'Choose a password (min 6 chars)'
+                    : 'Enter password'
+                }
                 className="w-full rounded-lg border border-slate-300 py-2.5 pl-9 pr-3.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
           </div>
 
-          {needsSetup && (
+          {isSetupMode && (
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
                 Confirm Password
@@ -128,6 +157,7 @@ export function LoginPage() {
               <input
                 type="password"
                 required
+                minLength={6}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"
@@ -143,10 +173,27 @@ export function LoginPage() {
           >
             {submitting
               ? 'Please wait...'
-              : needsSetup
+              : isSetupMode
                 ? 'Initialize Admin Portal'
                 : 'Sign In to Portal'}
           </button>
+
+          {needsSetup && (
+            <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSetupMode((v) => !v);
+                  setError('');
+                }}
+                className="text-xs font-medium text-blue-600 hover:text-blue-700"
+              >
+                {isSetupMode
+                  ? 'Already have an account? Sign in instead'
+                  : 'First-time setup? Create initial admin'}
+              </button>
+            </div>
+          )}
         </form>
       </div>
     </div>

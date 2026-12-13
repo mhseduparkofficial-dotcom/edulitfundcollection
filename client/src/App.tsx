@@ -72,6 +72,30 @@ function PortalShell() {
     return <LoginPage />;
   }
 
+  if (user.role !== 'admin') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <h1 className="text-lg font-bold text-slate-900">
+            Admin Approval Required
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">
+            Signed in as <span className="font-semibold">{user.email}</span>, but
+            an admin account is already configured for this portal. Ask the
+            project owner to grant admin access in Supabase, or sign out.
+          </p>
+          <button
+            type="button"
+            onClick={logout}
+            className="mt-5 inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const festName = dashboard?.settings.festName || 'Edulit';
   const batches = dashboard?.batches || [];
   const teams = dashboard?.teams || [];

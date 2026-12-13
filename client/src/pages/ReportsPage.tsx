@@ -29,6 +29,11 @@ import {
   exportTeamPdf,
 } from '../utils/exportPdf';
 import {
+  downloadSpreadsheet,
+  exportExpensesSpreadsheet,
+  type SpreadsheetSheet,
+} from '../utils/exportSpreadsheet';
+import {
   formatCompactCurrency,
   formatCurrency,
   formatDateShort,
@@ -241,35 +246,260 @@ export function ReportsPage({
     loadTab();
   }, [loadTab, refreshKey]);
 
-  function downloadBatch(format: 'csv' | 'xlsx') {
-    const qs = new URLSearchParams({ format });
-    if (selectedBatchId) qs.set('batchId', selectedBatchId);
-    window.open(`/api/reports/batch?${qs}`, '_blank');
+  async function downloadBatch(format: 'csv' | 'xlsx') {
+    const res = await api.getBatchReport(selectedBatchId || undefined);
+    const summarySheet: SpreadsheetSheet = {
+      name: 'Batch Summary',
+      headers: [
+        'Batch',
+        'Students',
+        'Paid',
+        'Partial',
+        'Unpaid',
+        'Target (INR)',
+        'Cash Collected (INR)',
+        'UPI Collected (INR)',
+        'Total Collected (INR)',
+        'Pending Balance (INR)',
+        'Completion %',
+      ],
+      rows: res.summaries.map((b) => [
+        b.name,
+        b.student_count,
+        b.paid_count,
+        b.partial_count,
+        b.unpaid_count,
+        b.total_target,
+        b.cash_collected,
+        b.upi_collected,
+        b.total_collected,
+        b.pending_balance,
+        `${b.completion_pct}%`,
+      ]),
+    };
+    const studentSheet: SpreadsheetSheet = {
+      name: 'Batch Students',
+      headers: [
+        'Batch',
+        'Roll No',
+        'Student Name',
+        'Team',
+        'Target (INR)',
+        'Cash (INR)',
+        'UPI (INR)',
+        'Total Paid (INR)',
+        'Balance (INR)',
+        'Status',
+      ],
+      rows: res.students.map((s) => [
+        s.batch_name,
+        s.roll_no || '-',
+        s.name,
+        s.team_name,
+        s.target_amount,
+        s.cash_paid,
+        s.upi_paid,
+        s.total_paid,
+        s.balance,
+        s.status,
+      ]),
+    };
+    const sheets =
+      format === 'csv' && selectedBatchId
+        ? [studentSheet]
+        : [summarySheet, studentSheet];
+    const namePart =
+      selectedBatchId && res.summaries[0]
+        ? `edulit-batch-${res.summaries[0].name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+        : 'edulit-batch-wise-report';
+    downloadSpreadsheet(format, namePart, sheets);
   }
 
-  function downloadTeam(format: 'csv' | 'xlsx') {
-    const qs = new URLSearchParams({ format });
-    if (selectedTeamId) qs.set('teamId', selectedTeamId);
-    window.open(`/api/reports/team?${qs}`, '_blank');
+  async function downloadTeam(format: 'csv' | 'xlsx') {
+    const res = await api.getTeamReport(selectedTeamId || undefined);
+    const summarySheet: SpreadsheetSheet = {
+      name: 'Team Summary',
+      headers: [
+        'Team',
+        'Leader',
+        'Students',
+        'Paid',
+        'Partial',
+        'Unpaid',
+        'Target (INR)',
+        'Cash Collected (INR)',
+        'UPI Collected (INR)',
+        'Total Collected (INR)',
+        'Pending Balance (INR)',
+        'Team Expenses (INR)',
+        'Completion %',
+      ],
+      rows: res.summaries.map((t) => [
+        t.name,
+        t.leader_name || '-',
+        t.student_count,
+        t.paid_count,
+        t.partial_count,
+        t.unpaid_count,
+        t.total_target,
+        t.cash_collected,
+        t.upi_collected,
+        t.total_collected,
+        t.pending_balance,
+        t.team_expenses,
+        `${t.completion_pct}%`,
+      ]),
+    };
+    const studentSheet: SpreadsheetSheet = {
+      name: 'Team Students',
+      headers: [
+        'Team',
+        'Roll No',
+        'Student Name',
+        'Batch',
+        'Target (INR)',
+        'Cash (INR)',
+        'UPI (INR)',
+        'Total Paid (INR)',
+        'Balance (INR)',
+        'Status',
+      ],
+      rows: res.students.map((s) => [
+        s.team_name,
+        s.roll_no || '-',
+        s.name,
+        s.batch_name,
+        s.target_amount,
+        s.cash_paid,
+        s.upi_paid,
+        s.total_paid,
+        s.balance,
+        s.status,
+      ]),
+    };
+    const sheets =
+      format === 'csv' && selectedTeamId
+        ? [studentSheet]
+        : [summarySheet, studentSheet];
+    const namePart =
+      selectedTeamId && res.summaries[0]
+        ? `edulit-team-${res.summaries[0].name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
+        : 'edulit-team-wise-report';
+    downloadSpreadsheet(format, namePart, sheets);
   }
 
-  function downloadIndividual(format: 'csv' | 'xlsx') {
-    const qs = new URLSearchParams({ format, order: indOrder });
-    if (indBatchId) qs.set('batchId', indBatchId);
-    if (indTeamId) qs.set('teamId', indTeamId);
-    if (indStatus !== 'ALL') qs.set('status', indStatus);
-    window.open(`/api/reports/individual?${qs}`, '_blank');
+  async function downloadIndividual(format: 'csv' | 'xlsx') {
+    const res = await api.getIndividualReport({
+      order: indOrder,
+      batchId: indBatchId || undefined,
+      teamId: indTeamId || undefined,
+      status: indStatus !== 'ALL' ? indStatus : undefined,
+    });
+    const label = indOrder === 'desc' ? 'Top to Bottom' : 'Bottom to Top';
+    const sheet: SpreadsheetSheet = {
+      name: `Individual (${label})`,
+      headers: [
+        'Rank',
+        'Roll No',
+        'Student Name',
+        'Batch',
+        'Team',
+        'Target (INR)',
+        'Cash Paid (INR)',
+        'UPI Paid (INR)',
+        'Total Paid (INR)',
+        'Balance (INR)',
+        'Status',
+      ],
+      rows: res.students.map((s) => [
+        s.rank,
+        s.roll_no || '-',
+        s.name,
+        s.batch_name,
+        s.team_name,
+        s.target_amount,
+        s.cash_paid,
+        s.upi_paid,
+        s.total_paid,
+        s.balance,
+        s.status,
+      ]),
+    };
+    const filenameBase =
+      indOrder === 'desc'
+        ? 'edulit-individual-top-to-bottom'
+        : 'edulit-individual-bottom-to-top';
+    downloadSpreadsheet(format, filenameBase, [sheet]);
   }
 
-  function downloadExpenses(format: 'csv' | 'xlsx') {
-    window.open(`/api/reports/expenses?format=${format}`, '_blank');
+  async function downloadExpenses(format: 'csv' | 'xlsx') {
+    const res = await api.getExpensesReport();
+    exportExpensesSpreadsheet(format, res.expenses, res.treasury);
   }
 
-  function downloadTargetStatus(format: 'csv' | 'xlsx') {
-    const qs = new URLSearchParams({ format, completion: targetCompletion });
-    if (targetBatchId) qs.set('batchId', targetBatchId);
-    if (targetTeamId) qs.set('teamId', targetTeamId);
-    window.open(`/api/reports/target-status?${qs}`, '_blank');
+  async function downloadTargetStatus(format: 'csv' | 'xlsx') {
+    const res = await api.getTargetStatusReport({
+      completion: targetCompletion,
+      batchId: targetBatchId || undefined,
+      teamId: targetTeamId || undefined,
+    });
+    const toRow = (s: StudentRecord) => [
+      s.status === 'PAID' ? 'Target Finished' : 'Target Not Finished',
+      s.roll_no || '-',
+      s.name,
+      s.batch_name,
+      s.team_name,
+      s.target_amount,
+      s.cash_paid,
+      s.upi_paid,
+      s.total_paid,
+      s.balance,
+      s.status,
+    ];
+    const headers = [
+      'Target Status',
+      'Roll No',
+      'Student Name',
+      'Batch',
+      'Team',
+      'Target (INR)',
+      'Cash Paid (INR)',
+      'UPI Paid (INR)',
+      'Total Paid (INR)',
+      'Pending Balance (INR)',
+      'Payment Status',
+    ];
+    const primarySheet: SpreadsheetSheet = {
+      name:
+        targetCompletion === 'FINISHED'
+          ? 'Target Finished'
+          : targetCompletion === 'NOT_FINISHED'
+            ? 'Target Not Finished'
+            : 'All Target Status',
+      headers,
+      rows: res.students.map(toRow),
+    };
+    const finishedSheet: SpreadsheetSheet = {
+      name: 'Target Finished',
+      headers,
+      rows: res.finished.map(toRow),
+    };
+    const notFinishedSheet: SpreadsheetSheet = {
+      name: 'Target Not Finished',
+      headers,
+      rows: res.notFinished.map(toRow),
+    };
+    const sheets =
+      targetCompletion === 'ALL'
+        ? [primarySheet, notFinishedSheet, finishedSheet]
+        : [primarySheet];
+    const slug =
+      targetCompletion === 'FINISHED'
+        ? 'edulit-target-finished'
+        : targetCompletion === 'NOT_FINISHED'
+          ? 'edulit-target-not-finished'
+          : 'edulit-target-status-report';
+    downloadSpreadsheet(format, slug, sheets);
   }
 
   // Group expenses by category for visual donut in Expenses report tab

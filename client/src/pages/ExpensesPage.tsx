@@ -12,6 +12,7 @@ import { api } from '../api/client';
 import { ModeBadge } from '../components/StatusBadge';
 import type { ExpenseRecord, TeamSummary } from '../types';
 import { exportExpensesPdf } from '../utils/exportPdf';
+import { exportExpensesSpreadsheet } from '../utils/exportSpreadsheet';
 import { formatCurrency, formatDateShort } from '../utils/format';
 
 interface ExpensesPageProps {
@@ -83,12 +84,13 @@ export function ExpensesPage({
     load();
   }
 
-  function downloadServerReport(format: 'csv' | 'xlsx') {
-    const qs = new URLSearchParams({ format });
-    if (category !== 'ALL') qs.set('category', category);
-    if (mode !== 'ALL') qs.set('mode', mode);
-    if (teamId !== 'ALL' && teamId !== 'GENERAL') qs.set('teamId', teamId);
-    window.open(`/api/reports/expenses?${qs}`, '_blank');
+  async function downloadServerReport(format: 'csv' | 'xlsx') {
+    const qs: Record<string, string> = {};
+    if (category !== 'ALL') qs.category = category;
+    if (mode !== 'ALL') qs.mode = mode;
+    if (teamId !== 'ALL' && teamId !== 'GENERAL') qs.teamId = teamId;
+    const report = await api.getExpensesReport(qs);
+    exportExpensesSpreadsheet(format, report.expenses, report.treasury);
   }
 
   async function handlePdfExport() {

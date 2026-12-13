@@ -1,5 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
 import { api } from '../api/client';
+import { supabase } from '../lib/supabase';
 import type { AdminUser } from '../types';
 
 interface AuthContextValue {
@@ -33,6 +40,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     refreshAuth();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => {
+      refreshAuth();
+    });
+    return () => {
+      subscription.unsubscribe();
+    };
   }, [refreshAuth]);
 
   const logout = useCallback(async () => {
@@ -42,7 +57,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ loading, needsSetup, user, refreshAuth, setUser, setNeedsSetup, logout }}
+      value={{
+        loading,
+        needsSetup,
+        user,
+        refreshAuth,
+        setUser,
+        setNeedsSetup,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>
