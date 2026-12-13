@@ -1,1 +1,15 @@
-﻿node_modules/'n.env
+﻿node_modules/
+**/node_modules/
+
+dist/
+**/dist/
+
+*.tsbuildinfo
+
+.env
+.env.*
+!.env.example
+
+server/data/*.db
+server/data/*.db-shm
+server/data/*.db-wal
